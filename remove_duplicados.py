@@ -3,24 +3,25 @@ import re
 import unicodedata
 import os
 
-# === FUNÇÃO DE NORMALIZAÇÃO ===
-def normalize_text(text):
+# === FUNÇÃO DE NORMALIZAÇÃO SIMPLIFICADA ===
+def normalize_title_simple(text):
+    """
+    Remove todos os espaços e caracteres especiais e transforma em maiúsculas.
+    """
     if not text or not isinstance(text, str):
         return ""
     # Remove acentos
     text = unicodedata.normalize("NFD", text)
     text = "".join(c for c in text if unicodedata.category(c) != "Mn")
-    # Minúsculas
-    text = text.lower()
-    # Substitui qualquer caractere não alfanumérico por espaço
-    text = re.sub(r'[^a-z0-9]+', ' ', text)
-    # Remove múltiplos espaços e espaços no início/fim
-    text = re.sub(r'\s+', ' ', text).strip()
+    # Remove tudo que não é letra ou número
+    text = re.sub(r'[^a-zA-Z0-9]', '', text)
+    # Maiúsculas
+    text = text.upper()
     return text
 
 # === CONFIGURAÇÃO ===
-arquivo_entrada = "entrada.xls"   # ou .xls
-aba = "Articles"
+arquivo_entrada = "entrada.xlsx"   # ou .xls
+aba = "Sheet1"
 coluna_title = "title"
 arquivo_saida = "saida_sem_duplicados.xlsx"
 
@@ -37,10 +38,10 @@ else:
 df = pd.read_excel(arquivo_entrada, sheet_name=aba, engine=engine)
 
 # === NORMALIZAÇÃO ===
-df["__normalizado__"] = df[coluna_title].fillna("").apply(normalize_text)
+df["__norm__"] = df[coluna_title].fillna("").apply(normalize_title_simple)
 
 # === REMOÇÃO DE DUPLICADOS ===
-df_unico = df.drop_duplicates(subset=["__normalizado__"]).drop(columns="__normalizado__")
+df_unico = df.drop_duplicates(subset="__norm__").drop(columns="__norm__")
 
 # === LOG DE RESULTADOS ===
 duplicados_removidos = len(df) - len(df_unico)
